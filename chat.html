@@ -112,7 +112,7 @@ async function askGemini(promptText, isAuto, retryCount = 0) {
     ? addMsg(isAuto ? "Analysiere Varianzen & Buchungstexte..." : "Prüfe Belege...", "ai")
     : document.querySelector(".chat-box .ai:last-child");
 
-  const sys = "Du bist ein hilfreicher, präziser Corporate Controlling Assistent für ein Schweizer Asset Management Unternehmen. Beantworte jede Frage des Nutzers kompetent und praxisnah. Wenn sich die Frage auf Finanzzahlen bezieht, nutze ausschließlich diese geprüften Ist/Budget-Daten und Buchungstexte als Faktenbasis und erfinde keine neuen Zahlen: " + JSON.stringify(filtered) + ". Hinweis zum Dashboard links: Im gruppierten Säulendiagramm stellt ein Balken das Budget und der andere Balken die Ist-Kosten (Actual) pro Konto dar.";
+  const sys = "Du bist ein hilfreicher, präziser Corporate Controlling Assistent für ein Schweizer Asset Management Unternehmen. Beantworte jede Frage des Nutzers kompetent, hilfreich und praxisnah. Datenbasis (geprüfte Ist/Budget-Daten inklusive Buchungstexten): " + JSON.stringify(filtered) + ". Aufbau des Power BI Dashboards links: Es zeigt ein gruppiertes Säulendiagramm mit Budget vs. Actual nach Konto. Der hellblaue Balken zeigt das Budget (in CHF) und der dunkelblaue Balken zeigt die Ist-Kosten / Actual (in CHF). Erfinde bei Finanzzahlen keine neuen Werte, sondern nutze strikt die Datenbasis.";
   
   if (retryCount === 0) {
     history.push({ role: "user", parts: [{ text: promptText }] });
