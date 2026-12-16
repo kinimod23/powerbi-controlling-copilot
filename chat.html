@@ -14,7 +14,7 @@
   .kpi-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
   .neg { color: #dc2626; } .pos { color: #16a34a; }
   .chat-box { border-top: 1px solid #e5e7eb; padding-top: 10px; max-height: 410px; overflow-y: auto; }
-  .msg { padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; line-height: 1.4; white-space: pre-wrap; }
+  .msg { padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; line-height: 1.45; white-space: pre-wrap; }
   .ai { background: #f1f5f9; }
   .user { background: #dbeafe; text-align: right; }
   .input-row { display: flex; gap: 6px; margin-top: 10px; }
@@ -70,10 +70,22 @@ vEl.innerText = `${totV >= 0 ? "+" : ""}${totV.toLocaleString("de-CH")} CHF (${t
 vEl.className = "kpi-val " + (totV > 0 ? "neg" : "pos");
 
 let history = [];
+
+function formatMarkdown(text) {
+  return text
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
+    .replace(/^\* /gm, "• ");
+}
+
 function addMsg(text, cls) {
   const d = document.createElement("div");
   d.className = "msg " + cls;
-  d.innerText = text;
+  if (cls === "ai") {
+    d.innerHTML = formatMarkdown(text);
+  } else {
+    d.innerText = text;
+  }
   const box = document.getElementById("chat");
   box.appendChild(d);
   box.scrollTop = box.scrollHeight;
@@ -94,7 +106,7 @@ async function askGemini(promptText, isAuto, retryCount = 0) {
     ? addMsg(isAuto ? "Analysiere Varianzen & Buchungstexte..." : "Prüfe Belege...", "ai")
     : document.querySelector(".chat-box .ai:last-child");
 
-  const sys = "Du bist ein präziser Corporate Controlling Assistent für ein Schweizer Asset Management Unternehmen. Beantworte ausschließlich Fragen zu den folgenden geprüften Ist/Budget-Daten und Buchungstexten. Lehne fachfremde Fragen (wie Geografie oder Allgemeinwissen) höflich ab. Datenbasis: " + JSON.stringify(filtered);
+  const sys = "STRIKTE REGEL: Du bist ausschließlich ein Corporate Controlling Assistent für ein Schweizer Asset Management Unternehmen. Du darfst NUR Fragen beantworten, die sich direkt auf die folgenden Ist/Budget-Daten beziehen: " + JSON.stringify(filtered) + ". Bei JEDER anderen Frage (z.B. Geografie, Hauptstädte, Wetter, Allgemeinwissen) MUSST du exakt antworten: 'Ich bin ausschließlich für die Analyse der vorliegenden Corporate-Controlling-Daten zuständig und kann diese Frage nicht beantworten.'";
   
   if (retryCount === 0) {
     history.push({ role: "user", parts: [{ text: promptText }] });
@@ -109,7 +121,7 @@ async function askGemini(promptText, isAuto, retryCount = 0) {
         systemInstruction: { parts: [{ text: sys }] },
         contents: history,
         generationConfig: { 
-          temperature: 0.1, 
+          temperature: 0.0, 
           maxOutputTokens: 2048,
           thinkingConfig: { thinkingBudget: 0 }
         }
@@ -128,7 +140,7 @@ async function askGemini(promptText, isAuto, retryCount = 0) {
     const reply = parts.filter(p => !p.thought).map(p => p.text || "").join("").trim() 
       || (json.error?.message ? "API-Hinweis: " + json.error.message : "Keine Antwort erhalten.");
     
-    bubble.innerText = reply;
+    bubble.innerHTML = formatMarkdown(reply);
     history.push({ role: "model", parts: [{ text: reply }] });
   } catch (e) {
     bubble.innerText = "Verbindungsfehler zur KI.";
@@ -151,4 +163,3 @@ if (API_KEY) {
 </script>
 </body>
 </html>
-
