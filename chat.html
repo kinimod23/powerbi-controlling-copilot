@@ -94,7 +94,7 @@ async function askGemini(promptText, isAuto, retryCount = 0) {
     ? addMsg(isAuto ? "Analysiere Varianzen & Buchungstexte..." : "Prüfe Belege...", "ai")
     : document.querySelector(".chat-box .ai:last-child");
 
-  const sys = "Du bist ein präziser Corporate Controlling Assistent für ein Schweizer Asset Management Unternehmen. Antworte direkt und ohne einleitende Gedanken. Nutze ausschließlich diese geprüften Ist/Budget-Daten inklusive Buchungstexten: " + JSON.stringify(filtered);
+  const sys = "Du bist ein präziser Corporate Controlling Assistent für ein Schweizer Asset Management Unternehmen. Beantworte ausschließlich Fragen zu den folgenden geprüften Ist/Budget-Daten und Buchungstexten. Lehne fachfremde Fragen (wie Geografie oder Allgemeinwissen) höflich ab. Datenbasis: " + JSON.stringify(filtered);
   
   if (retryCount === 0) {
     history.push({ role: "user", parts: [{ text: promptText }] });
@@ -108,22 +108,25 @@ async function askGemini(promptText, isAuto, retryCount = 0) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: sys }] },
         contents: history,
-        generationConfig: { temperature: 0.1, maxOutputTokens: 800 }
+        generationConfig: { 
+          temperature: 0.1, 
+          maxOutputTokens: 2048,
+          thinkingConfig: { thinkingBudget: 0 }
+        }
       })
     });
     
     const json = await res.json();
 
-    // Automatischer Wiederholungsversuch bei vorübergehender Überlastung (503)
     if (!res.ok && retryCount < 2) {
       bubble.innerText = "KI-Server kurz ausgelastet, starte neuen Versuch...";
       setTimeout(() => askGemini(promptText, isAuto, retryCount + 1), 2000);
       return;
     }
 
-    // Alle Text-Blöcke der Antwort sauber zusammensetzen (verhindert abgeschnittene Texte)
     const parts = json.candidates?.[0]?.content?.parts || [];
-    const reply = parts.map(p => p.text || "").join("").trim() || (json.error?.message ? "API-Hinweis: " + json.error.message : "Keine Antwort erhalten.");
+    const reply = parts.filter(p => !p.thought).map(p => p.text || "").join("").trim() 
+      || (json.error?.message ? "API-Hinweis: " + json.error.message : "Keine Antwort erhalten.");
     
     bubble.innerText = reply;
     history.push({ role: "model", parts: [{ text: reply }] });
@@ -148,3 +151,4 @@ if (API_KEY) {
 </script>
 </body>
 </html>
+
