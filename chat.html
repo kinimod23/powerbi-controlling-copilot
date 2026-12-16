@@ -57,7 +57,13 @@ const kst = params.get("kst") || "Alle";
 
 document.getElementById("ctx").innerText = `Aktiver Power BI Kontext: Standort = ${standort} | Kostenstelle = ${kst}`;
 
-const filtered = DATA.filter(r => (standort === "Alle" || r.Standort === standort) && (kst === "Alle" || r.Kostenstelle === kst));
+const filtered = DATA
+  .filter(r => (standort === "Alle" || r.Standort === standort) && (kst === "Alle" || r.Kostenstelle === kst))
+  .map(r => ({
+    ...r,
+    Varianz_CHF: r.Actual - r.Budget,
+    Varianz_Pct: ((r.Actual - r.Budget) / r.Budget * 100).toFixed(1) + "%"
+  }));
 const totB = filtered.reduce((s, r) => s + r.Budget, 0);
 const totA = filtered.reduce((s, r) => s + r.Actual, 0);
 const totV = totA - totB;
