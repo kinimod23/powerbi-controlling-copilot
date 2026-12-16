@@ -122,8 +122,7 @@ async function askGemini(promptText, isAuto, retryCount = 0) {
         contents: history,
         generationConfig: { 
           temperature: 0.0, 
-          maxOutputTokens: 2048,
-          thinkingConfig: { thinkingBudget: 0 }
+          maxOutputTokens: 2048
         }
       })
     });
