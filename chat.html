@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<style>
+  body { font-family: Segoe UI, sans-serif; margin: 0; padding: 14px; background: #fff; color: #1f2937; font-size: 13px; }
+  h3 { margin: 0 0 4px 0; font-size: 16px; }
+  .ctx { color: #6b7280; font-size: 12px; margin-bottom: 10px; }
+  .key-bar { display: flex; gap: 6px; margin-bottom: 10px; background: #fefce8; padding: 6px; border: 1px solid #fde047; border-radius: 6px; }
+  .key-bar input { flex: 1; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px; }
+  .kpi-label { font-size: 11px; color: #64748b; }
+  .kpi-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+  .neg { color: #dc2626; } .pos { color: #16a34a; }
+  .chat-box { border-top: 1px solid #e5e7eb; padding-top: 10px; max-height: 410px; overflow-y: auto; }
+  .msg { padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; line-height: 1.4; white-space: pre-wrap; }
+  .ai { background: #f1f5f9; }
+  .user { background: #dbeafe; text-align: right; }
+  .input-row { display: flex; gap: 6px; margin-top: 10px; }
+  input { flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
+  button { padding: 6px 12px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+</style>
+</head>
+<body>
+  <h3>🤖 Corporate Controlling Copilot</h3>
+  <div class="ctx" id="ctx">Lade Kontext...</div>
+  <div class="key-bar" id="keyBar">
+    <input type="password" id="apiKeyInp" placeholder="Gemini API-Key für Demo einfügen...">
+    <button onclick="saveKey()">Aktivieren</button>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-label">Budget</div><div class="kpi-val" id="bVal">-</div></div>
+    <div class="kpi"><div class="kpi-label">Actual</div><div class="kpi-val" id="aVal">-</div></div>
+    <div class="kpi"><div class="kpi-label">Varianz</div><div class="kpi-val" id="vVal">-</div></div>
+  </div>
+  <div class="chat-box" id="chat"></div>
+  <div class="input-row">
+    <input id="inp" placeholder="Rückfrage zu diesen Zahlen..." onkeydown="if(event.key==='Enter') sendMsg()">
+    <button onclick="sendMsg()">Senden</button>
+  </div>
+
+<script>
+let API_KEY = new URLSearchParams(window.location.search).get("key") || "";
+const DATA = [
+  {Periode:"2026-10",Standort:"Pfäffikon",Kostenstelle:"IT",Konto:"Cloud & Infrastruktur",Budget:120000,Actual:148000,Text:"Azure OpenAI Kapazitätserweiterung und Databricks Cluster Upgrade"},
+  {Periode:"2026-10",Standort:"Pfäffikon",Kostenstelle:"IT",Konto:"Software Lizenzen",Budget:85000,Actual:84000,Text:"Microsoft 365 und Power BI Pro Lizenzen Q4"},
+  {Periode:"2026-10",Standort:"Pfäffikon",Kostenstelle:"HR",Konto:"Recruiting",Budget:40000,Actual:62000,Text:"Headhunter Fee Senior Private Equity Analyst und Assessment Center"},
+  {Periode:"2026-10",Standort:"London",Kostenstelle:"Investment",Konto:"Reisekosten",Budget:55000,Actual:48000,Text:"Reduzierte Reisetätigkeit durch virtuelle Investor Meetings"},
+  {Periode:"2026-10",Standort:"London",Kostenstelle:"Legal & Compliance",Konto:"Externe Beratung",Budget:90000,Actual:135000,Text:"Regulatorische Prüfung neuer Private Markets Fondsstruktur UK"},
+  {Periode:"2026-10",Standort:"New York",Kostenstelle:"Sales",Konto:"Events & Marketing",Budget:70000,Actual:95000,Text:"Institutional Investor Conference NYC Sponsoring und Catering"}
+];
+
+const params = new URLSearchParams(window.location.search);
+const standort = params.get("standort") || "Alle";
+const kst = params.get("kst") || "Alle";
+
+document.getElementById("ctx").innerText = `Aktiver Power BI Kontext: Standort = ${standort} | Kostenstelle = ${kst}`;
+
+const filtered = DATA.filter(r => (standort === "Alle" || r.Standort === standort) && (kst === "Alle" || r.Kostenstelle === kst));
+const totB = filtered.reduce((s, r) => s + r.Budget, 0);
+const totA = filtered.reduce((s, r) => s + r.Actual, 0);
+const totV = totA - totB;
+const pct = totB ? ((totV / totB) * 100).toFixed(1) : "0.0";
+
+document.getElementById("bVal").innerText = totB.toLocaleString("de-CH") + " CHF";
+document.getElementById("aVal").innerText = totA.toLocaleString("de-CH") + " CHF";
+const vEl = document.getElementById("vVal");
+vEl.innerText = `${totV >= 0 ? "+" : ""}${totV.toLocaleString("de-CH")} CHF (${totV >= 0 ? "+" : ""}${pct}%)`;
+vEl.className = "kpi-val " + (totV > 0 ? "neg" : "pos");
+
+let history = [];
+function addMsg(text, cls) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.innerText = text;
+  const box = document.getElementById("chat");
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+  return d;
+}
+
+function saveKey() {
+  API_KEY = document.getElementById("apiKeyInp").value.trim();
+  if (API_KEY) {
+    document.getElementById("keyBar").style.display = "none";
+    askGemini("Nenne in 3 kurzen, prägnanten Bulletpoints die Haupttreiber der Abweichung. Erfinde nichts.", true);
+  }
+}
+
+async function askGemini(promptText, isAuto) {
+  if (!API_KEY) return;
+  const bubble = addMsg(isAuto ? "Analysiere Varianzen & Buchungstexte..." : "Prüfe Belege...", "ai");
+  const sys = "Du bist ein präziser Corporate Controlling Assistent für ein Schweizer Asset Management Unternehmen. Nutze ausschließlich diese geprüften Ist/Budget-Daten inklusive Buchungstexten: " + JSON.stringify(filtered);
+  
+  history.push({ role: "user", parts: [{ text: promptText }] });
+  try {
+    const apiUrl = "https://" + "generativelanguage" + ".googleapis.com" + "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + API_KEY;
+    const res = await fetch(apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: sys }] },
+        contents: history,
+        generationConfig: { temperature: 0.1 }
+      })
+    });
+    const json = await res.json();
+    const reply = json.candidates?.[0]?.content?.parts?.[0]?.text || "Keine Antwort erhalten.";
+    bubble.innerText = reply;
+    history.push({ role: "model", parts: [{ text: reply }] });
+  } catch (e) {
+    bubble.innerText = "Verbindungsfehler zur KI.";
+  }
+}
+
+function sendMsg() {
+  const inp = document.getElementById("inp");
+  const q = inp.value.trim();
+  if (!q) return;
+  inp.value = "";
+  addMsg(q, "user");
+  askGemini(q, false);
+}
+
+if (API_KEY) {
+  document.getElementById("keyBar").style.display = "none";
+  askGemini("Nenne in 3 kurzen, prägnanten Bulletpoints die Haupttreiber der Abweichung. Erfinde nichts.", true);
+}
+</script>
+</body>
+</html>
