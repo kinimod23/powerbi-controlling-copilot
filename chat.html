@@ -57,6 +57,11 @@ const kst = params.get("kst") || "Alle";
 
 document.getElementById("ctx").innerText = `Aktiver Power BI Kontext: Standort = ${standort} | Kostenstelle = ${kst}`;
 
+const allDataWithVar = DATA.map(r => ({
+  ...r,
+  Varianz_CHF: r.Actual - r.Budget,
+  Varianz_Pct: ((r.Actual - r.Budget) / r.Budget * 100).toFixed(1) + "%"
+}));
 const filtered = DATA
   .filter(r => (standort === "Alle" || r.Standort === standort) && (kst === "Alle" || r.Kostenstelle === kst))
   .map(r => ({
@@ -112,7 +117,7 @@ async function askGemini(promptText, isAuto, retryCount = 0) {
     ? addMsg(isAuto ? "Analysiere Varianzen & Buchungstexte..." : "Prüfe Belege...", "ai")
     : document.querySelector(".chat-box .ai:last-child");
 
-  const sys = "Du bist ein hilfreicher, präziser Corporate Controlling Assistent für ein Schweizer Asset Management Unternehmen. Beantworte jede Frage des Nutzers kompetent, hilfreich und praxisnah. Datenbasis (geprüfte Ist/Budget-Daten inklusive Buchungstexten): " + JSON.stringify(filtered) + ". Aufbau des Power BI Dashboards links: Es zeigt ein gruppiertes Säulendiagramm mit Budget vs. Actual nach Konto. Der hellblaue Balken zeigt das Budget (in CHF) und der dunkelblaue Balken zeigt die Ist-Kosten / Actual (in CHF). Erfinde bei Finanzzahlen keine neuen Werte, sondern nutze strikt die Datenbasis.";
+  const sys = "Du bist ein hilfreicher, präziser Corporate Controlling Assistent für ein Schweizer Asset Management Unternehmen. Aktiver Power BI Filterkontext: Standort = " + standort + ", Kostenstelle = " + kst + ". Gefilterte Daten für die aktuelle Auswahl: " + JSON.stringify(filtered) + ". Gesamtdatensatz aller Standorte und Kostenstellen (für übergreifende Vergleiche wie z.B. HR vs. Investment): " + JSON.stringify(allDataWithVar) + ". Beziehe dich bei allgemeinen Fragen zur Auswahl primär auf die gefilterten Daten, nutze aber den Gesamtdatensatz, sobald der Nutzer einen Vergleich mit anderen Kostenstellen oder Standorten anfragt. Aufbau des Power BI Dashboards links: Gruppiertes Säulendiagramm mit Budget vs. Actual nach Konto (hellblau = Budget, dunkelblau = Actual). Erfinde keine neuen Zahlen.";
   
   if (retryCount === 0) {
     history.push({ role: "user", parts: [{ text: promptText }] });
