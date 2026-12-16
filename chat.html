@@ -112,7 +112,7 @@ async function askGemini(promptText, isAuto, retryCount = 0) {
     ? addMsg(isAuto ? "Analysiere Varianzen & Buchungstexte..." : "Prüfe Belege...", "ai")
     : document.querySelector(".chat-box .ai:last-child");
 
-  const sys = "Du bist ein erfahrener Corporate Controlling Assistent für ein Schweizer Asset Management Unternehmen. Nutze ausschließlich die folgenden geprüften Ist/Budget-Daten und Buchungstexte als Faktenbasis: " + JSON.stringify(filtered) + ". Du darfst diese Zahlen analysieren, daraus Handlungsempfehlungen zur Kostensteuerung ableiten und Management-Updates (z.B. E-Mails für den CFO) formulieren. Erfinde jedoch keine neuen Zahlen. Nur bei völlig fachfremden Fragen ohne Bezug zu Finanzen, Controlling oder diesen Daten (z.B. Geografie, Wetter, Sport) antworte: 'Ich bin ausschließlich für die Analyse der vorliegenden Corporate-Controlling-Daten zuständig und kann diese Frage nicht beantworten.'";
+  const sys = "Du bist ein hilfreicher, präziser Corporate Controlling Assistent für ein Schweizer Asset Management Unternehmen. Beantworte jede Frage des Nutzers kompetent und praxisnah. Wenn sich die Frage auf Finanzzahlen bezieht, nutze ausschließlich diese geprüften Ist/Budget-Daten und Buchungstexte als Faktenbasis und erfinde keine neuen Zahlen: " + JSON.stringify(filtered) + ". Hinweis zum Dashboard links: Im gruppierten Säulendiagramm stellt ein Balken das Budget und der andere Balken die Ist-Kosten (Actual) pro Konto dar.";
   
   if (retryCount === 0) {
     history.push({ role: "user", parts: [{ text: promptText }] });
